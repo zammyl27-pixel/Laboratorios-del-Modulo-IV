@@ -1,0 +1,120 @@
+Instalar un servidor de correos 
+
+Actualizar sistema (Oracle Linux 8/9)
+sudo dnf update -y
+sudo dnf upgrade -y
+
+
+(Fuente: Oracle / RHEL packaging). 
+Oracle Documentation
++1
+
+2) Instalar Postfix y utilidades necesarias
+sudo dnf install -y postfix mailx cyrus-sasl cyrus-sasl-plain
+
+
+mailx permite enviar desde línea de comandos; cyrus-sasl-plain habilita autenticación SASL si vas a usar relay autenticado (p. ej. smtp.gmail.com). 
+LinuxTechi
++1
+
+Inicia y habilita Postfix:
+
+sudo systemctl enable --now postfix
+sudo systemctl status postfix
+
+
+(Fuente: documentación de Postfix / Oracle Linux). 
+Oracle Documentation
+
+3) Configuración mínima local (envío desde la máquina — send-only)
+
+Edita /etc/postfix/main.cf y asegura al menos estas líneas (puedes usar sudo nano /etc/postfix/main.cf o sudo vi):
+
+myhostname = $(hostname -f)
+mydomain = localdomain
+myorigin = $mydomain
+inet_interfaces = all
+inet_protocols = ipv4
+mydestination = $myhostname, localhost.$mydomain, localhost
+relayhost =
+
+
+Luego recarga:
+
+sudo systemctl restart postfix
+
+
+Con esto podrás enviar correos salientes desde la máquina. Entrega a buzones externos puede fallar por filtros de spam si no usas relay autenticado o registros DNS correctos. 
+Red Hat
++1
+
+4) (Opcional pero recomendado) Configurar Postfix para usar Gmail como relay autenticado
+
+Requisitos importantes: la cuenta de Google remitente debe permitir autenticación mediante App Password (cuenta con 2FA y generar app password) o método equivalente; desde 2022 Google eliminó el soporte a “less secure apps”, y actualmente requiere app passwords / OAuth2. 
+Google Help
++1
+
+Editar /etc/postfix/main.cf — añade o modifica:
+
+relayhost = [smtp.gmail.com]:587
+smtp_use_tls = yes
+smtp_tls_security_level = encrypt
+smtp_tls_CAfile = /etc/ssl/certs/ca-bundle.crt
+smtp_sasl_auth_enable = yes
+smtp_sasl_security_options = noanonymous
+smtp_sasl_password_maps = lmdb:/etc/postfix/sasl_passwd
+smtp_sasl_tls_security_options = noanonymous
+
+
+(Fuente: Postfix SASL HOWTO / Oracle-RHEL guides). 
+Postfix
++1
+
+Crear fichero de credenciales /etc/postfix/sasl_passwd (ejemplo):
+
+[smtp.gmail.com]:587    tu.usuario@gmail.com:APP_PASSWORD_AQUI
+
+
+Sustituye tu.usuario@gmail.com y APP_PASSWORD_AQUI (app password de 16 caracteres). Luego:
+
+sudo chmod 600 /etc/postfix/sasl_passwd
+sudo postmap /etc/postfix/sasl_passwd   # esto crea /etc/postfix/sasl_passwd.lmdb o .db según versión
+sudo systemctl restart postfix
+
+
+(Revisa que postmap haya creado el mapa). 
+phoenixNAP | Global IT Services
++1
+
+5) Enviar el correo de ejemplo (comando limpio)
+
+Asegúrate de haber instalado mailx o usa sendmail provisto por Postfix. Comando con mail/mailx:
+
+echo -e "Zammyl Araujo\nmatricula 2024-2417" | mail -s "MambruSeFueALaGuerra" os3conadrian@gmail.com
+
+
+Alternativa usando la utilidad sendmail (si prefieres encabezados explícitos):
+
+/usr/sbin/sendmail -oi os3conadrian@gmail.com <<EOF
+Subject: MambruSeFueALaGuerra
+From: "Zammyl Araujo" <tu.usuario@tu-dominio.local>
+To: os3conadrian@gmail.com
+
+Zammyl Araujo
+matricula 2024-2417
+EOF
+
+
+Sustituye tu.usuario@tu-dominio.local por la dirección remitente que quieras mostrar. Si usas Gmail como relay, el From: suele tener que coincidir o ser aceptado por Google (mejor usar la cuenta que autenticó el relay). 
+oracle-base.com
++1
+
+6) Comprobar estado / logs / cola
+
+Verifica la cola de correo y logs:
+
+postqueue -p            # muestra cola
+postcat -q <queue_id>   # ver mensaje específico en cola
+sudo tail -n 200 /var/log/maillog
+# o con journalctl en sistemas systemd:
+sudo journalctl -u postfix --since "1 hour ago"
