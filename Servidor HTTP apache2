@@ -1,0 +1,114 @@
+– Configuración del servidor Apache
+# 1. Actualizar el sistema
+
+sudo dnf update -y
+
+# 2. Instalar Apache (httpd)
+sudo dnf install httpd -y
+
+# 3. Iniciar y habilitar el servicio
+sudo systemctl start httpd
+sudo systemctl enable httpd
+
+# 4. Verificar que esté corriendo
+sudo systemctl status httpd
+
+PARTE 2 – Configurar el firewall
+sudo firewall-cmd --permanent --add-service=http
+sudo firewall-cmd --permanent --add-port=8080/tcp
+sudo firewall-cmd --reload
+
+PARTE 3 – Crear los directorios de los sitios web
+sudo mkdir -p /var/www/html/holamundo
+sudo mkdir -p /var/www/html/zammyl
+
+PARTE 4 – Crear las páginas HTML
+Página “Hola Mundo”
+echo '<!DOCTYPE html>
+<html>
+<head>
+    <title>Hola Mundo</title>
+</head>
+<body>
+    <h1>Hola Mundo</h1>
+</body>
+</html>' | sudo tee /var/www/html/holamundo/index.html
+
+Página “Datos de Zammyl Araujo”
+echo '<!DOCTYPE html>
+<html>
+<head>
+    <title>Información de Zammyl Araujo</title>
+</head>
+<body>
+    <h1>Zammyl Araujo</h1>
+    <p>Matrícula: 2024-2417</p>
+    <p>Materia: SO3</p>
+</body>
+</html>' | sudo tee /var/www/html/zammyl/index.html
+
+PARTE 5 – Crear los archivos de configuración de Apache
+Host virtual 1 – Puerto 80
+echo '<VirtualHost *:80>
+    ServerName holamundo.local
+    DocumentRoot /var/www/html/holamundo
+    ErrorLog /var/log/httpd/holamundo_error.log
+    CustomLog /var/log/httpd/holamundo_access.log combined
+</VirtualHost>' | sudo tee /etc/httpd/conf.d/holamundo.conf
+
+Host virtual 2 – Puerto 8080
+echo 'Listen 8080
+
+<VirtualHost *:8080>
+    ServerName zammyl.local
+    DocumentRoot /var/www/html/zammyl
+    ErrorLog /var/log/httpd/zammyl_error.log
+    CustomLog /var/log/httpd/zammyl_access.log combined
+</VirtualHost>' | sudo tee /etc/httpd/conf.d/zammyl.conf
+
+PARTE 6 – Verificar y reiniciar Apache
+sudo apachectl configtest
+sudo systemctl restart httpd
+
+PARTE 7 – Editar el archivo hosts (para probar localmente)
+echo '127.0.0.1   holamundo.local
+127.0.0.1   zammyl.local' | sudo tee -a /etc/hosts
+
+PARTE 8 – Probar en el navegador
+
+http://holamundo.local
+
+http://zammyl.local:8080
+
+PARTE 9 – Subir todo a GitHub
+
+Primero, crea un repositorio en GitHub, por ejemplo apache-lab-zammyl.
+Luego ejecuta estos comandos desde tu máquina o servidor con Git instalado.
+
+# 1. Ir al directorio donde quieres guardar tu proyecto
+cd ~
+
+# 2. Crear una carpeta para el proyecto
+mkdir apache-lab-zammyl
+cd apache-lab-zammyl
+
+# 3. Copiar los archivos del laboratorio al repositorio
+sudo cp -r /var/www/html/holamundo .
+sudo cp -r /var/www/html/zammyl .
+sudo cp /etc/httpd/conf.d/holamundo.conf .
+sudo cp /etc/httpd/conf.d/zammyl.conf .
+
+# 4. Inicializar git
+git init
+
+# 5. Añadir los archivos
+git add .
+
+# 6. Crear el primer commit
+git commit -m "Laboratorio Apache - Zammyl Araujo 2024-2417"
+
+# 7. Conectar tu repositorio remoto (reemplaza con tu URL real)
+git remote add origin https://github.com/tu-usuario/apache-lab-zammyl.git
+
+# 8. Subir los archivos
+git push -u origin main
