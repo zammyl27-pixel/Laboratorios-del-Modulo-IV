@@ -1,0 +1,27 @@
+Instalar un servidor de Impresion
+Instalar CUPS
+Shellsudo dnf install cupssudo systemctl enable --now cupsShow more lines
+
+2. Abrir el puerto 631 en el firewall
+Shellsudo firewall-cmd --permanent --add-port=631/tcpsudo firewall-cmd --reloadShow more lines
+
+ 3. Descargar e instalar el paquete cups-pdf
+Shellwget https://dl.fedoraproject.org/pub/epel/9/Everything/x86_64/Packages/c/cups-pdf-3.0.1-17.el9.x86_64.rpmsudo dnf install ./cups-pdf-3.0.1-17.el9.x86_64.rpmShow more lines
+
+ 4. Verificar si la impresora fue instalada
+Shelllpstat -pShow more lines
+
+ 5. Verificar ruta de salida de los archivos PDF
+Shellls /var/spool/cups-pdf/ANONYMOUS/Show more lines
+
+ 6. Configurar CUPS para acceso local (opcional)
+Editar el archivo de configuración:
+Shellsudo nano /etc/cups/cupsd.confShow more lines
+Contenido recomendado para acceso solo local:
+Apache ConfigLogLevel warnListen localhost:631Browsing OnBrowseLocalProtocols dnssdDefaultAuthType BasicWebInterface Yes<Location />  Order allow,deny  Allow localhost</Location><Location /admin>  Order allow,deny  Allow localhost</Location><Location /admin/conf>  AuthType Default  Require user @SYSTEM</Location>Show more lines
+Guardar y reiniciar CUPS:
+Shellsudo systemctl restart cupsShow more lines
+
+ 7. Acceder a la interfaz web de CUPS
+Desde la misma máquina Linux:
+http://localhost:631
